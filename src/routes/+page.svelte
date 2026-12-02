@@ -188,3 +188,45 @@
         {/if}
     </div>
 {/if}
+
+<style>
+    #courses-table {
+        table-layout: fixed;
+    }
+
+    /* AREA */
+    #courses-table th:nth-child(1),
+    #courses-table td:nth-child(1) {
+        width: 28%;
+        text-align: left;
+    }
+
+    /* TITLE */
+    #courses-table th:nth-child(2),
+    #courses-table td:nth-child(2) {
+        width: 50%;
+        text-align: left;
+    }
+
+    /* ECTS */
+    #courses-table th:nth-child(3),
+    #courses-table td:nth-child(3) {
+        width: 8%;
+        text-align: center;
+    }
+
+    /* SAVE */
+    #courses-table th:nth-child(4),
+    #courses-table td:nth-child(4) {
+        width: 14%;
+        text-align: center;
+    }
+
+    .course-title-cell {
+        overflow-wrap: anywhere;
+    }
+
+    #courses-table td:last-child {
+        padding: 20px 8px;
+    }
+</style>

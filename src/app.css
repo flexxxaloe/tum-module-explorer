@@ -1,4 +1,4 @@
-:global(body) {
+body {
     margin: 0;
     font-family:
         Inter,
@@ -7,6 +7,12 @@
 
     background: #f7f6fa;
     color: #25232a;
+}
+
+button,
+input,
+select {
+    font-family: inherit;
 }
 
 * {
@@ -241,7 +247,6 @@ tbody td {
 }
 
 tbody td:first-child {
-    width: 34%;
 
     border-left: 1px solid #e6e2ea;
     border-radius: 10px 0 0 10px;
@@ -251,11 +256,6 @@ tbody td:first-child {
     font-size: 15px;
 	font-weight: 600;
     line-height: 1.45;
-}
-
-tbody td:nth-child(2) {
-    width: 54%;
-
 }
 
 .course-title {
@@ -269,22 +269,28 @@ tbody td:nth-child(2) {
     transition: color 0.15s ease;
 }
 
+.ects-column,
+.course-ects {
+    text-align: center;
+}
+
+.course-ects {
+    color: #7d5aa3;
+    font-size: 18px;
+    font-weight: 700;
+}
+
 a.course-title:hover {
     color: #7d5aa3;
 }
 
 tbody td:last-child {
-    width: 12%;
 
     border-right: 1px solid #e6e2ea;
     border-radius: 0 10px 10px 0;
 
     text-align: right;
 
-    color: #7d5aa3;
-
-    font-size: 20px;
-    font-weight: 700;
 }
 
 /* -------------------- */

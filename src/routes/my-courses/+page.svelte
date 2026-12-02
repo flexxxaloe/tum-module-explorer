@@ -57,7 +57,7 @@
 
 <style>
     .my-courses {
-        max-width: 1200px;
+        max-width: 1248px;
         margin: 0 auto;
         padding: 0 24px 32px;
     }
@@ -71,6 +71,9 @@
         display: flex;
         gap: 24px;
         margin: 0 0 28px;
+
+        color: #70558f;
+        font-size: 15px;
         font-weight: 600;
     }
 
@@ -78,5 +81,36 @@
         width: 100%;
         max-width: none;
         margin: 0;
+        table-layout: fixed;
+    }
+
+    /* Title */
+    .my-courses th:nth-child(1),
+    .my-courses td:nth-child(1) {
+        width: 76%;
+        text-align: left;
+    }
+
+    /* ECTS */
+    .my-courses th:nth-child(2),
+    .my-courses td:nth-child(2) {
+        width: 10%;
+        text-align: center;
+    }
+
+    /* Action */
+    .my-courses th:nth-child(3),
+    .my-courses td:nth-child(3) {
+        width: 14%;
+        text-align: center;
+    }
+
+    .my-courses td:last-child {
+        padding: 20px 10px;
+    }
+
+    .my-courses button {
+        min-width: 90px;
+        white-space: nowrap;
     }
 </style>

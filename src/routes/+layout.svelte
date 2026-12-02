@@ -26,6 +26,12 @@
         <a href={resolve('/')}>Course List</a>
     {/if}
 
+	{#if page.url.pathname !== resolve('/ai-search')}
+        <a href={resolve('/ai-search')} class="ai-search-link">
+            ✦ AI Search
+        </a>
+    {/if}
+
     {#if page.url.pathname !== resolve('/my-courses')}
         <a href={resolve('/my-courses')}>My Courses</a>
     {/if}
@@ -54,6 +60,18 @@
 
 	.main-nav a:hover {
 		background: #8566a7;
+		color: white;
+	}
+	
+	.main-nav .ai-search-link {
+		background: #f0ebf7;
+		border-color: #9b7abc;
+		color: #70558f;
+	}
+
+	.main-nav .ai-search-link:hover {
+		background: #8566a7;
+		border-color: #8566a7;
 		color: white;
 	}
 </style>
