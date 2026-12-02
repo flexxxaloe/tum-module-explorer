@@ -5,7 +5,9 @@ import {
     text,
     integer,
     boolean,
-    uniqueIndex
+    uniqueIndex,
+    vector,
+    timestamp
 } from 'drizzle-orm/pg-core';
 
 export const courses = pgTable('courses', {
@@ -56,3 +58,15 @@ export const offerings = pgTable('offerings', {
         }).onDelete('cascade')
     ]
 );
+
+export const courseEmbeddings  = pgTable('course_embeddings', {
+    courseId: integer('course_id')
+    .primaryKey()
+    .references(() => courses.id, { onDelete: 'cascade' }),
+    embedding: vector('embedding', { dimensions: 768 }).notNull(),
+    modelName: text('model_name').notNull(),
+    updatedAt: timestamp('updated_at')
+        .defaultNow()
+        .notNull()
+    
+});
