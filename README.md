@@ -1,90 +1,101 @@
 # TUM Modules Picker
 
-**Live Demo:** https://tum-module-explorer.vercel.app
+Browse modules for the Master's in Informatics at the Technical University of Munich (TUM). Use the catalog to filter courses by semester, category, ECTS, or title, or describe what you want to learn in AI Search to get course recommendations.
 
-A web application for browsing and filtering Master's in Informatics modules at the Technical University of Munich (TUM).
-
-TUMonline organizes modules in a hierarchical curriculum tree, making it difficult to get an overview of available courses. Students have to navigate through multiple categories and open individual modules to check whether they are offered in the current semester. There is also no convenient way to filter modules by ECTS, category, or title.
-
-This project simplifies the process by collecting currently offered modules from TUMonline, storing them in PostgreSQL, and presenting them in a searchable and filterable list.
+[Live demo](https://tum-module-explorer.vercel.app)
 
 ## Features
 
-- Browse available modules by category, including Practical Courses, Seminars, Electives, Support Electives, and Theory Modules.
-- Filter modules by ECTS or search by title.
-- Switch the catalog between winter semester 2026/27 (`26W`) and summer semester 2027 (`27S`). The list shows only modules offered in the selected semester, and that choice stays with the other filters.
-- View module details, including course content, prerequisites, learning objectives, and registration information.
-- Open the original course page on TUMonline.
-- Navigate between the module list and details without losing selected filters or pagination.
-- Refresh course data through a password-protected admin page, with automatic retries for temporary network errors.
-- Browse results with pagination (20 modules per page).
-- Save courses from the list or a course page and review them on My Courses, including how many are saved and their total ECTS.
-- Saved courses stay in the browser after a refresh. They are not written to PostgreSQL, so refreshing TUMonline data does not change the list.
-
-## Tech stack
-
-- Frontend: Svelte 5, SvelteKit, TypeScript
-- Backend: SvelteKit server routes
-- Database: PostgreSQL, Drizzle ORM
-- Web scraping: Cheerio
-- Tooling: Vite, Docker, Drizzle Kit, ESLint, Prettier
-- Deployment: Vercel, Neon PostgreSQL
+- Browse Practical Courses, Seminars, Electives, Support Electives, and Theory Modules.
+- Switch between winter semester 2026/27 (`26W`) and summer semester 2027 (`27S`). The catalog defaults to winter and shows modules with an offering in the selected semester.
+- Browse 20 modules per page and keep your filters and page when returning from module details.
+- Read course content, prerequisites, learning objectives, and registration information, and open the original course page on TUMonline.
+- Describe your interests in AI Search and get recommendations with a short explanation in the language of your query. For example, try “I want to learn how to build reliable distributed systems.”
+- Save courses from the catalog, a module page, or AI Search. My Courses shows your saved modules and total ECTS. The list is stored in your browser and requires no account.
 
 ## How it works
 
-The catalog reads course data from PostgreSQL without making requests to TUMonline. Course data is collected from TUMonline through a password-protected admin endpoint.
+### Course catalog
 
-The synchronization process traverses the public TUMonline curriculum tree, extracts module information using Cheerio, and retrieves additional course details through TUMonline's API. A module is stored once for the academic year `2026/27`. Each winter and summer course link is stored beside it in an offerings table, marked `26W` or `27S`. A later sync updates that year instead of inserting a duplicate, and temporary network errors are handled with automatic retries.
+The SvelteKit app reads the catalog from PostgreSQL through Drizzle ORM. A password-protected sync traverses the public TUMonline curriculum, parses it with Cheerio, and fetches additional course details from the TUMonline API. The database stores one row per module for the academic year and a separate offering for each semester in which the module is available.
 
-The catalog defaults to `26W`. Choosing `27S` keeps the same module row and shows it only when that semester has its own offering.
+### AI Search
 
-The production application is hosted on Vercel and uses Neon PostgreSQL. Local development uses PostgreSQL through Docker Compose.
+The AI Search page at `/ai-search` sends queries to SvelteKit's `POST /api/ai-search` route, which forwards them to `POST /search` on a separate Python/FastAPI service in `ai-service/`. Both services use the same PostgreSQL database.
 
-Saved courses are stored in the browser's `localStorage`, independently of the shared PostgreSQL database. This allows users to maintain their own course lists without creating an account.
+1. During indexing, Gemini turns course information such as titles, descriptions, and learning objectives into 768-dimensional embeddings. PostgreSQL stores them in `course_embeddings` using pgvector.
+2. At search time, Gemini embeds the query and pgvector retrieves up to 20 courses by cosine distance. This search covers all indexed courses across semesters.
+3. The service passes the query and candidate course details to Gemini to select up to five recommendations and explain each match. It adds the catalog details and returns the results to the web app.
 
-## Getting started
+## Local setup
 
-Prerequisites: Node.js, npm, and Docker with Docker Compose.
+Use Node.js 24, npm, and Docker with Docker Compose. To run AI Search, also install Python 3.12 and obtain a Gemini API key.
 
-Copy `.env.example` to `.env` and configure the environment variables:
+### 1. Start the database and web app
 
-- `DB_USERNAME`, `DB_PASSWORD`, `DB_NAME` — PostgreSQL credentials used by Docker Compose.
-- `DATABASE_URL` — PostgreSQL connection string using the same credentials.
-- `SYNC_SECRET` — password for accessing the admin synchronization endpoint.
+Copy [`.env.example`](.env.example) to `.env` in the project root and fill in the variables below.
 
-Start PostgreSQL:
+- `DB_USERNAME`, `DB_PASSWORD`, and `DB_NAME` set the local PostgreSQL credentials and database name.
+- `DATABASE_URL` is the connection string for that database. Use the same credentials as Docker Compose.
+- `SYNC_SECRET` is the password you enter on the admin page to import or refresh courses.
+- `AI_SERVICE_URL` is required for AI Search. Set it to `http://127.0.0.1:8000` for local development.
+
+Run these commands from the project root. Docker Compose starts PostgreSQL with pgvector available, and the Drizzle migrations enable the extension and create the tables.
 
 ```sh
-docker compose up -d
-```
-
-Install dependencies, apply the database migrations, and start the development server:
-
-```sh
-npm install
+docker compose up -d postgres
+npm ci
 npx drizzle-kit migrate
 npm run dev
 ```
 
-Open the local development URL shown in the terminal (usually `http://localhost:5173`). To populate the database, open `/admin` and enter the password configured in `SYNC_SECRET`. Synchronization may take several minutes.
+Open the URL Vite prints, usually `http://localhost:5173`. On a fresh database, visit `/admin`, enter your `SYNC_SECRET`, and wait for the TUMonline import to finish.
+
+### 2. Start the AI Search service
+
+Create `ai-service/.env` with the same `DATABASE_URL` as the web app and your Gemini API key.
+
+```dotenv
+DATABASE_URL=postgresql://app:your_password@localhost:5432/tum_courses
+GEMINI_API_KEY=your_gemini_api_key
+```
+
+Open a second terminal in the project root and run the commands for your platform.
+
+**macOS or Linux**
+
+```sh
+cd ai-service
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m uvicorn app.main:app --reload
+```
+
+**Windows PowerShell**
+
+```powershell
+cd ai-service
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
+```
+
+FastAPI runs at `http://127.0.0.1:8000`. Use `GET /health` to check that the service responds and `GET /db-test` to check its database connection and see the course count.
+
+### 3. Index courses and try AI Search
+
+After the import through `/admin` completes, open `http://127.0.0.1:8000/docs` and execute `POST /index-all`. The service creates embeddings for courses that do not yet have one. Once indexing finishes, open `/ai-search` in the web app and try a query.
+
+Run `POST /index-all` again after future imports to index newly added courses. To regenerate an existing embedding after a course description changes, submit the current course data to `POST /index` using the request schema in `/docs`.
+
+## Deployment
+
+The web app is hosted on Vercel and uses Neon PostgreSQL. To enable AI Search in a deployment, run the FastAPI service separately and set `AI_SERVICE_URL` in the web app's server environment to the service URL. Set `DATABASE_URL` for both services to the same database and provide `GEMINI_API_KEY` to the FastAPI service. Apply the Drizzle migrations to the shared database, then import and index the courses as in local setup.
 
 ## Project structure
 
-```text
-src/routes/+page.svelte                     Catalog UI: filters, table, pagination
-src/routes/+page.server.ts                  Filters courses by the selected semester offering
-src/routes/+layout.svelte                   Navigation and the saved-courses store
-src/routes/my-courses/+page.svelte          Saved courses and total ECTS
-src/routes/courses/[id]/                    Module detail page
-src/routes/admin/+page.svelte               Password-protected synchronization
-src/routes/api/sync/+server.ts              Protected sync endpoint
-src/lib/components/SaveCourseButton.svelte  Save and unsave control
-src/lib/savedCourses.svelte.ts              Browser storage for saved courses
-src/lib/types/savedCourse.ts                Saved course fields
-src/lib/server/tumonline.ts                 TUMonline requests and parsing
-src/lib/server/syncCourses.ts               Walks the study plan and writes rows
-src/lib/server/db/schema.ts                 courses and offerings tables
-src/lib/types/course.ts                     Category names and fixed ECTS values
-drizzle/                                    SQL migrations
-docker-compose.yml                          Local PostgreSQL
-```
+- [`src/routes/`](src/routes/) contains the catalog, module details, My Courses, admin sync, and AI Search UI and API routes.
+- [`src/lib/server/`](src/lib/server/) contains the TUMonline integration, catalog synchronization, and Drizzle schema.
+- [`ai-service/app/`](ai-service/app/) contains the FastAPI endpoints, indexing, vector retrieval, and Gemini integration.
+- [`drizzle/`](drizzle/) contains the SQL migrations for the catalog and course embeddings.
+- [`docker-compose.yml`](docker-compose.yml) defines the local PostgreSQL service with pgvector.
