@@ -29,6 +29,20 @@
       "when": 1792329816794,
       "tag": "0003_long_gorgon",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795954201052,
+      "tag": "0004_enable_pgvector",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795954244407,
+      "tag": "0005_add_course_embeddings",
+      "breakpoints": true
     }
   ]
 }
