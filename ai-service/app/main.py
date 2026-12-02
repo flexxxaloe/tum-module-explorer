@@ -1,4 +1,4 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Header, Depends
 from time import perf_counter
 
 from .embeddings import generate_embeddings
@@ -8,14 +8,29 @@ from .models import Course, SearchRequest
 from .database import find_similar_courses
 from .generation import prepare_context, generate_recommendations
 from .enrichment import enrich_recommendations
+from .indexing import index_courses
 
+import os
+import secrets
 
 
 app = FastAPI()
 
-from .indexing import index_courses
+def verify_admin_secret(x_api_key: str | None = Header(default=None)):
+    admin_secret = os.getenv("ADMIN_SECRET")
+    if not admin_secret:
+        raise HTTPException(
+            status_code=503,
+            detail="Admin access not configured"
+        )
+    
+    if not x_api_key or not secrets.compare_digest(x_api_key, admin_secret):
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid api key"
+        )
 
-@app.post("/index-all")
+@app.post("/index-all", dependencies=[Depends(verify_admin_secret)])
 def index_all():
     index_courses()
     return {"status": "success"}
