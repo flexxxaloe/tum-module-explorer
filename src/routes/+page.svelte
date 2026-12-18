@@ -85,6 +85,26 @@
     }
 </script>
 
+<svelte:head>
+    <title>TUM Module Explorer — Search & Filter TUM Courses</title>
+
+    <meta 
+        name="description" 
+        content="Browse, search, and filter TUM courses with AI-powered semantic search." 
+    />
+
+    <link rel="canonical" href="https://tum-module-explorer.vercel.app/" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="TUM Module Explorer" />
+    <meta 
+        property="og:description" 
+        content="Browse, filter, and discover TUM modules with AI-powered semantic search." 
+    />
+    <meta property="og:url" content="https://tum-module-explorer.vercel.app/" />
+
+</svelte:head>
+
 <h1>Modules of Master Computer Science</h1> 
 <form method="GET" class="search">
     <div class="search-controls">
